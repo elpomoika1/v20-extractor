@@ -1,8 +1,6 @@
 //go:build windows
 
-// TODO
-// multi profiles (probably impossible)
-// spawn immediately under debugger
+// TO
 // if can't get even lea then terminate
 // readme for edge
 
@@ -10,6 +8,8 @@ package main
 
 import (
 	"bytes"
+	"deub/internal/process"
+	"deub/internal/winapi"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -18,9 +18,6 @@ import (
 	"runtime"
 	"strings"
 	"unsafe"
-
-	"deub/process"
-	"deub/winapi"
 
 	"golang.org/x/sys/windows"
 )
@@ -92,7 +89,6 @@ func main() {
 			fmt.Println(err)
 			return
 		}
-
 		defer windows.CloseHandle(pi.Process)
 		defer windows.CloseHandle(pi.Thread)
 
@@ -170,7 +166,6 @@ func startDebug(pi *windows.ProcessInformation, isEdge bool) error {
 						break
 					}
 					fmt.Printf("LEA at 0x%X\n", leaAddr)
-
 					if err := setHwbpOnAllThreads(pi.Process, uint64(leaAddr), false); err != nil {
 						fmt.Printf("failed to set hwbp on leaAddr: %v", err)
 						break
@@ -235,9 +230,9 @@ func dumpAbeKeyFromCtx(hProcess, hThread windows.Handle, isEdge bool) ([]byte, e
 		return nil, err
 	}
 
-	var keyPtrReg uint64 = context.R15
+	var keyPtrReg uint64 = context.R14
 	if isEdge {
-		keyPtrReg = context.R15 + 0x20 // for get ptr to key in edge it located at offset 32
+		keyPtrReg = context.R14 + 0x20 // for get ptr to key in edge it located at offset 32
 	}
 
 	buf := make([]byte, 16) // r15 byte address
